@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>靈異老宅：經濟怨靈的十重審判</title>
+    <style>
+        :root {
+            --bg-color: #0d0d0d;
+            --text-color: #c0c0c0;
+            --accent-color: #7209b7;
+            --danger-color: #e63946;
+            --box-bg: rgba(10, 10, 20, 0.95);
+        }
+        body { 
+            font-family: 'Microsoft JhengHei', sans-serif; 
+            background-color: var(--bg-color); 
+            color: var(--text-color);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+        #game-wrapper {
+            width: 800px;
+            height: 600px;
+            background-image: linear-gradient(rgba(0,0,0,0.85), rgba(0,0,0,0.85)), url('https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&q=80&w=800&h=600');
+            background-size: cover;
+            border: 2px solid #444;
+            border-radius: 5px;
+            position: relative;
+            box-shadow: 0 0 50px rgba(0,0,0,1);
+        }
+        #dialogue-box {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 90%;
+            background: var(--box-bg);
+            padding: 25px;
+            border-radius: 4px;
+            border-left: 5px solid var(--accent-color);
+            min-height: 220px;
+            box-sizing: border-box;
+        }
+        #speaker-name {
+            color: var(--accent-color);
+            font-weight: bold;
+            font-size: 1.3em;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+        #text-content {
+            font-size: 1.05em;
+            line-height: 1.6;
+            color: #ddd;
+            margin-bottom: 15px;
+        }
+        #choices {
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .choice-btn {
+            background: rgba(114, 9, 183, 0.1);
+            border: 1px solid #444;
+            color: #aaa;
+            padding: 10px 15px;
+            cursor: pointer;
+            text-align: left;
+            transition: all 0.3s;
+            font-size: 0.95em;
+        }
+        .choice-btn:hover {
+            background: var(--accent-color);
+            color: white;
+            border-color: var(--accent-color);
+            box-shadow: 0 0 10px var(--accent-color);
+        }
+        #stats {
+            position: absolute;
+            top: 20px;
+            right: 30px;
+            background: rgba(255,0,0,0.1);
+            padding: 8px 20px;
+            border: 1px solid var(--danger-color);
+            border-radius: 2px;
+            font-size: 0.9em;
+            color: var(--danger-color);
+        }
+        .glitch { animation: flash 0.1s infinite; }
+        @keyframes flash {
+            0% { opacity: 1; } 50% { opacity: 0.8; } 100% { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-wrapper">
+    <div id="stats">理智值：<span id="sanity-val">100</span> | 狀態：<span id="status-text">穩定</span></div>
+    
+    <div id="dialogue-box">
+        <div id="speaker-name">系統</div>
+        <div id="text-content">正在初始化審判程序...</div>
+        <div id="choices"></div>
+    </div>
+</div>
+
+<script>
+    let currentStep = 0;
+    let sanity = 100;
+
+    const script = [
+        {
+            speaker: "羅德",
+            text: "門鎖住了... 牆上寫著第一題：『你進入這棟宅子，放棄了在外面睡覺的機會。請問這放棄的價值在經濟學稱為什麼？』",
+            choices: [
+                { text: "機會成本 (Opportunity Cost)", score: 0, feedback: "正確。怨靈低語：覺悟不錯...", next: 1 },
+                { text: "沉沒成本 (Sunk Cost)", score: -10, feedback: "錯誤！牆壁滲出鮮血：過去的就過去了，這不是代價！（理智-10）", next: 1 }
+            ]
+        },
+        {
+            speaker: "四號",
+            text: "看那張舊報紙！上面寫著：『當我們不斷增加工人，但土地固定時，最後一人的產量會開始下降。』這是什麼現象？",
+            choices: [
+                { text: "邊際報酬遞減法則", score: 0, feedback: "正確。這就是生產的極限...", next: 2 },
+                { text: "規模經濟", score: -10, feedback: "錯誤！空氣變得更加沉重！（理智-10）", next: 2 }
+            ]
+        },
+        {
+            speaker: "怨靈",
+            text: "第三題... 既然你們自稱專家。如果我的總產量 (TP) 達到最高點，我的邊際產量 (MP) 是多少？",
+            choices: [
+                { text: "等於 0", score: 0, feedback: "正確。怨靈收回了伸出的爪子。", next: 3 },
+                { text: "達到最大值", score: -10, feedback: "錯誤！地面劇烈震動！（理智-10）", next: 3 }
+            ]
+        },
+        {
+            speaker: "羅德",
+            text: "第四題出現了！『如果鹽的價格上漲，大家還是得買同樣的量。這代表鹽的需求彈性如何？』",
+            choices: [
+                { text: "缺乏彈性 (彈性小於 1)", score: 0, feedback: "正確。必需品的悲哀...", next: 4 },
+                { text: "富有彈性 (彈性大於 1)", score: -10, feedback: "錯誤！四周傳來刺耳的笑聲！（理智-10）", next: 4 }
+            ]
+        },
+        {
+            speaker: "四號",
+            text: "第五題... 牆上的畫像開口了：『有一種市場，裡面每家廠商賣的東西都一模一樣，且誰都不能決定價格。』",
+            choices: [
+                { text: "完全競爭市場", score: 0, feedback: "正確。那是一個虛幻的公平世界。", next: 5 },
+                { text: "獨占競爭市場", score: -10, feedback: "錯誤！畫像的眼睛流下血淚！（理智-10）", next: 5 }
+            ]
+        },
+        {
+            speaker: "怨靈",
+            text: "第六題！為什麼電力公司對商業用電和住家用電收不同費用？",
+            choices: [
+                { text: "第三級差別取價", score: 0, feedback: "正確。根據需求對象不同進行剝削...", next: 6 },
+                { text: "第一級差別取價", score: -10, feedback: "錯誤！電流竄過全身！（理智-10）", next: 6 }
+            ]
+        },
+        {
+            speaker: "羅德",
+            text: "第七題：『如果咖啡價格上升導致茶的需求量上升，這兩者是什麼關係？』",
+            choices: [
+                { text: "替代品 (Substitutes)", score: 0, feedback: "正確。兩者互相競爭。", next: 7 },
+                { text: "互補品 (Complements)", score: -10, feedback: "錯誤！溫度驟降！（理智-10）", next: 7 }
+            ]
+        },
+        {
+            speaker: "四號",
+            text: "第八題！『長期下，所有生產要素都可以變動，此時沒有什麼成本？』",
+            choices: [
+                { text: "固定成本 (Fixed Cost)", score: 0, feedback: "正確。長期下一切皆可變。", next: 8 },
+                { text: "邊際成本 (Marginal Cost)", score: -10, feedback: "錯誤！影子開始脫離地面！（理智-10）", next: 8 }
+            ]
+        },
+        {
+            speaker: "怨靈",
+            text: "第九題！如果一家獨占廠商想賺更多錢，他應該在哪個產量點生產？",
+            choices: [
+                { text: "邊際收益 (MR) = 邊際成本 (MC)", score: 0, feedback: "正確。利潤最大的貪婪點...", next: 9 },
+                { text: "價格 (P) = 邊際成本 (MC)", score: -10, feedback: "錯誤！那是競爭市場的行為！（理智-10）", next: 9 }
+            ]
+        },
+        {
+            speaker: "系統",
+            text: "最後一題！『當社會達到資源配置效率最高，沒有人能在不損及他人的情況下變得更好，這稱為？』",
+            choices: [
+                { text: "柏瑞圖效率 (Pareto Efficiency)", score: 0, feedback: "正確。審判結束了...", next: 10 },
+                { text: "外部經濟", score: -10, feedback: "錯誤！大門即將永久關閉！（理智-10）", next: 10 }
+            ]
+        },
+        {
+            speaker: "系統",
+            text: "審判完成。準備結算理智值...",
+            next: "end"
+        }
+    ];
+
+    const textEl = document.getElementById('text-content');
+    const speakerEl = document.getElementById('speaker-name');
+    const choicesEl = document.getElementById('choices');
+    const sanityEl = document.getElementById('sanity-val');
+    const statusEl = document.getElementById('status-text');
+
+    function updateGame() {
+        if (sanity <= 0) {
+            triggerEnding(0);
+            return;
+        }
+
+        const step = script[currentStep];
+        speakerEl.innerText = step.speaker;
+        textEl.innerText = step.text;
+        choicesEl.innerHTML = '';
+        choicesEl.style.display = 'none';
+
+        if (step.choices) {
+            choicesEl.style.display = 'flex';
+            step.choices.forEach(choice => {
+                const btn = document.createElement('button');
+                btn.className = 'choice-btn';
+                btn.innerText = choice.text;
+                btn.onclick = () => {
+                    sanity += choice.score;
+                    updateStats();
+                    alert(choice.feedback);
+                    currentStep = choice.next;
+                    updateGame();
+                };
+                choicesEl.appendChild(btn);
+            });
+        } else if (step.next === "end") {
+            triggerEnding(sanity);
+        }
+    }
+
+    function triggerEnding(finalSanity) {
+        let title, desc, color;
+        if (finalSanity > 90) {
+            title = "【生還：後遺症輕微】";
+            desc = "雖然感到手腳痠痛，但經過休息後症狀消失。";
+            color = "#2ecc71";
+        } else if (finalSanity > 70) {
+            title = "【逃脫：感官失調】";
+            desc = "伴隨著強烈的嘔吐與頭暈，虛弱地離開。";
+            color = "#f1c40f";
+        } else if (finalSanity > 50) {
+            title = "【重創：血之烙印】";
+            desc = "逃到大街上時七竅流血，路人無不驚恐。";
+            color = "#e67e22";
+        } else if (finalSanity > 30) {
+            title = "【代價：腐敗肢體】";
+            desc = "有一身體部位已然腐敗，必須進行截肢。";
+            color = "#e74c3c";
+        } else if (finalSanity > 0) {
+            title = "【卑微：爬行的倖存者】";
+            desc = "雙腿喪失功能，如癱瘓般艱難地爬出。";
+            color = "#96281b";
+        } else {
+            title = "【絕望：靈魂入宅】";
+            desc = "手腳被截肢，死狀悽慘，靈魂永遠被禁錮。";
+            color = "#ff0000";
+        }
+
+        document.getElementById('game-wrapper').innerHTML = `
+            <div style="padding:60px; text-align:center; color:${color};">
+                <h1 style="font-size:3em;">${title}</h1>
+                <p style="font-size:1.3em; line-height:2; color:#ccc;">${desc}</p>
+                <p style="color:gray;">最終理智值：${finalSanity}</p>
+                <button class="choice-btn" onclick="location.reload()" style="margin-top:20px; display:inline-block;">重新挑戰</button>
+            </div>
+        `;
+    }
+
+    function updateStats() {
+        sanityEl.innerText = sanity;
+        let level = "穩定";
+        if (sanity < 80) level = "混亂";
+        if (sanity < 50) {
+            level = "崩潰邊緣";
+            sanityEl.parentElement.classList.add('glitch');
+        }
+        statusEl.innerText = level;
+    }
+
+    updateGame();
+</script>
+
+</body>
+</html>
